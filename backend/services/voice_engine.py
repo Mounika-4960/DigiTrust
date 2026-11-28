@@ -132,17 +132,16 @@ def _match_asset(text: str, assets: List[Asset]) -> Optional[Asset]:
 
 
 def _extract_recipient(text: str) -> Optional[str]:
-    # English: "to Ravi", "to Ravi Kumar"
-    m = re.search(r"\bto\s+([A-Za-z][A-Za-z\s]{1,30})$", text.strip(" .!?"), flags=re.IGNORECASE)
-    if m:
-        candidate = m.group(1).strip()
-        if candidate.lower() not in ("transfer", "domain", "asset", "verify", "accept", "english", "telugu", "hindi"):
-            return candidate.title()
-    m_mid = re.search(r"\bto\s+([A-Za-z]+(?:\s+[A-Za-z]+)?)", text, flags=re.IGNORECASE)
-    if m_mid:
-        candidate = m_mid.group(1).strip()
-        if candidate.lower() not in ("transfer", "my", "the", "a", "english", "telugu", "hindi"):
-            return candidate.title()
+    # English: check rightmost "to <Name>" match so "want to transfer ... to Ravi" extracts "Ravi"
+    skip = {
+        "transfer", "send", "give", "handover", "my", "the", "a", "an",
+        "domain", "asset", "verify", "accept", "english", "telugu", "hindi",
+    }
+    matches = re.findall(r"\bto\s+([A-Za-z]{2,20}(?:\s+[A-Za-z]{2,20})?)", text, flags=re.IGNORECASE)
+    for candidate in reversed(matches):
+        words = candidate.lower().split()
+        if not any(w in skip for w in words):
+            return candidate.strip().title()
     # Transliterated Telugu/Hindi: "ravi ki", "ravi ko"
     m_ind = re.search(r"\b([A-Za-z]{2,20})\s+(?:ki|ko)\b", text, flags=re.IGNORECASE)
     if m_ind:

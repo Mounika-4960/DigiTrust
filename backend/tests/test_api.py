@@ -92,8 +92,8 @@ def test_multiturn_voice_transfer_and_consent_lifecycle(client):
     assert turn2.status_code == 200
     d2 = turn2.json()
     assert d2["step"] == "awaiting_confirmation"
-    assert "mounika.in" in d2["reply"]
-    assert "Ravi" in d2["reply"]
+    assert d2["slots"]["recipient_name"] == "Ravi"
+    assert "You want to transfer mounika.in to Ravi." in d2["reply"]
 
     turn3 = client.post(
         "/api/voice/turn",
